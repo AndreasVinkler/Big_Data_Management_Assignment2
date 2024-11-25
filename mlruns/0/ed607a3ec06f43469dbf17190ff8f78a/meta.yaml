@@ -1,8 +1,9 @@
 artifact_uri: file:///mnt/c/Users/Andre/BigDataAssignment2/-ANMV-A2-report.pdf/mlruns/0/ed607a3ec06f43469dbf17190ff8f78a/artifacts
+deleted_time: 1732542872930
 end_time: 1730045592379
 entry_point_name: ''
 experiment_id: '0'
-lifecycle_stage: active
+lifecycle_stage: deleted
 run_id: ed607a3ec06f43469dbf17190ff8f78a
 run_name: <descriptive name>
 run_uuid: ed607a3ec06f43469dbf17190ff8f78a
