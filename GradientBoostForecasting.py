@@ -23,6 +23,11 @@ from sklearn.metrics import r2_score
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.compose import make_column_transformer
 
+import sys
+import mlflow.tracking
+import mlflow.pyfunc
+import sklearn.metrics as skm
+
 
 
 # Set the needed parameters to connect to the database
@@ -65,6 +70,10 @@ wind_set  = client.query(
 
 power_df = set_to_dataframe(power_set)
 wind_df = set_to_dataframe(wind_set)
+
+#Drop columns that are not used in the project
+power_df = power_df.drop(["ANM", "Non-ANM"], axis=1)
+wind_df = wind_df.drop(["Lead_hours", "Source_time"], axis=1)
 
 def windDirectionToDegrees(df):
     df["Direction"] = df["Direction"].apply(lambda x: 0 if x == "N"\
@@ -116,7 +125,7 @@ wind_df = convert_Wind_df(wind_df)
 
 joined_dfs = mergeToThreeHour(power_df, wind_df)
 
-joined_dfs.head()
+joined_dfs.info()
         
     #Takes a dataframe and creates the columns day, hour and month
 class splitDays(BaseEstimator, TransformerMixin):
@@ -134,9 +143,11 @@ class splitDays(BaseEstimator, TransformerMixin):
         X["Quarter"] = X.index.quarter
         return X    
         
-#Use above method to split time series
-# splitter = splitDays()
-# joined_dfs = splitter.transform(joined_dfs)
+# Use above method to split time series
+splitter = splitDays()
+joined_dfs = splitter.transform(joined_dfs)
+
+joined_dfs.info()
 
 
 class applySinAndCosDirection(BaseEstimator, TransformerMixin):
@@ -180,8 +191,17 @@ experiment2_SinAndCos_GradientBoost = Pipeline(
     ]
 )
 
+class PipelineWrapper(mlflow.pyfunc.PythonModel):
+    def __init__(self, pipeline: Pipeline):
+        self.pipeline = pipeline
+    
+    def predict(self, context, model_input):
+        return self.pipeline.predict(model_input)
+
 X = joined_dfs.drop("Total", axis=1)
 y= joined_dfs["Total"]
+
+X.head()
 
 # Start an MLflow run
 mlflow.sklearn.autolog() # This is to help us track scikit learn metrics.
@@ -194,8 +214,8 @@ timeSplit = TimeSeriesSplit(n_splits=4, test_size=8*30, gap=8)
 # Set the two additional experiments to further the experiments
 
 final_step_name, final_model = experiment2_SinAndCos_GradientBoost.steps[-1]  
-experiment_name = f"Final_Model_{experiment2_SinAndCos_GradientBoost.steps[0][0]}_InitalTesting" # I suggest using a different experiment for each model
-run_name = f"FinalModel_{final_step_name}_parametersUsed_365days" # I suggest using a different run name for each tried parameter
+experiment_name = f"FinalModel3_{experiment2_SinAndCos_GradientBoost.steps[0][0]}" # I suggest using a different experiment for each model
+run_name = f"{final_step_name}" # I suggest using a different run name for each tried parameter
 
 mlflow.set_experiment(experiment_name)
 
@@ -230,3 +250,5 @@ with mlflow.start_run(run_name=run_name) as run:
     mlflow.log_metric("R2_score", r2_value/counter)
     print(f"MAE in percent = {mae/counter}")
     print(f"R^2 = {r2_value/counter}")
+    wrapped_model = PipelineWrapper(experiment2_SinAndCos_GradientBoost)
+    mlflow.pyfunc.log_model("model", python_model=wrapped_model)

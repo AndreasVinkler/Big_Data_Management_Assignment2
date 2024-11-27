@@ -23,3 +23,7 @@ signature:
     true}, {"type": "integer", "name": "Day of year", "required": true}, {"type":
     "integer", "name": "Quarter", "required": true}]'
   outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "float64", "shape": [-1]}}]'
+
+flavor:
+  python_function:
+    model_path: model.pkl
