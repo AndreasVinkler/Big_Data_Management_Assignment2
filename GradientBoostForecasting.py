@@ -93,9 +93,6 @@ def windDirectionToDegrees(df):
                                                         else 315 if x == "NW"\
                                                         else 337.5)
     return df
-    
-# #Create table with all minute values between start and end of power_df
-wind_df = windDirectionToDegrees(wind_df)
 
 #We simply interpolate the wind_df table
 # wind_df = wind_df.resample("3h").interpolate()
